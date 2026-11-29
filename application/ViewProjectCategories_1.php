@@ -396,6 +396,7 @@
 
 <a href='?q=userProjectList'>Back to project list</a>&nbsp;&nbsp;&nbsp;&nbsp;
 <a href='?q=projectCategoriesNodesEditor&projectId=<?= $currentProjectId ?>&viewType=1'>View as grid</a>&nbsp;&nbsp;&nbsp;&nbsp;
+<a href='?q=projectCategoriesNodesEditor&projectId=<?= $currentProjectId ?>&viewType=2'>View as palette</a>&nbsp;&nbsp;&nbsp;&nbsp;
 <a href="?q=ide&projectId=<?= $currentProjectId ?>">NEW SCHEMATIC</a>&nbsp;&nbsp;&nbsp;&nbsp;
 <a href="?q=shapeDesigner&projectId=<?= $currentProjectId ?>">NEW SYMBOL</a>&nbsp;&nbsp;&nbsp;&nbsp;
 

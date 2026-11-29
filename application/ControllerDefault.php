@@ -6,6 +6,7 @@ include_once("ModelDirectory.php");
 include_once("ModelProject.php");
 include_once("ModelOsCommands.php");
 include_once("ModelMediaStorage.php");
+include_once("ModelFlatBuffers.php");
 
 #Controller Default Class
 class ControllerDefault extends ControllerParent{
@@ -15,6 +16,7 @@ class ControllerDefault extends ControllerParent{
 	private $modelProject;
 	private $modelOsCommands;
 	private $modelMediaStorage;
+	private $modelFlatBuffers;
 
     function __construct($db_conn){
         $this->modelLogin = new ModelLogin($db_conn);
@@ -23,6 +25,7 @@ class ControllerDefault extends ControllerParent{
 		$this->modelProject = new ModelProject($db_conn);
 		$this->modelOsCommands = new ModelOsCommands($db_conn);
 		$this->modelMediaStorage = new ModelMediaStorage($db_conn);
+		$this->modelFlatBuffers = new ModelFlatBuffers();
     }
 
     private function getCurrentUserLoginVariables(){
@@ -461,6 +464,7 @@ class ControllerDefault extends ControllerParent{
             $htmlIncludeDirPrefix = $this->modelDirectory->getIdeHtmlIncludeDirPrefix($ideVersion);
 
             if ($viewType == "1") include("ViewProjectCategories_2.php");
+            else if ($viewType == "2") include("ViewProjectCategories_3.php");
             else include("ViewProjectCategories_1.php");
         }else{
             echo("user not logged!<br /><br />\n");
@@ -1174,12 +1178,25 @@ class ControllerDefault extends ControllerParent{
             $librariesList = $this->getVariableFromPost("nodeCodeAdditionalLibraries", "");
             $librariesList = explode(',', $librariesList);
 
+            #   FlatBuffers schemas used by GraphLang.FlatBuffers nodes, flatc generates <schema>_generated.h into project folder
+            $flatBuffersResult = $this->generateFlatBuffersFromPost($projectOutputDir);
+            if ($flatBuffersResult["status"] != 1){
+                $result["errorMsg"] .= $flatBuffersResult["errorMsg"];
+                $result["compileCommandOutput"] = json_encode(array("status" => 1, "message" => "", "errorMsg" => $flatBuffersResult["errorMsg"]));
+                if ($printResultUsingEcho == true) echo(json_encode($result));
+                return $result;
+            }
+
             if ($embeddedInfo["target"] == "desktop"){
                 $result = $this->modelProject->compileProjectCpp($codeStr, $projectOutputDir, $outputFileName, $librariesList, $currentUser, $currentProject);
             }else if ($embeddedInfo["isEmbedded"] == true){
                 $result = $this->modelProject->compileProjectCppEmbedded($codeStr, $embeddedInfo["platform"], $embeddedInfo["board"], $projectOutputDir, $outputFileName, $librariesList, $currentUser, $currentProject);
             }else if ($embeddedInfo["target"] == "webassembly"){
                 $result = $this->modelProject->compileProjectCppWebassembly($codeStr, $projectOutputDir, $outputFileName, $librariesList, $currentUser, $currentProject);
+            }
+            if (is_array($result) && count($flatBuffersResult["schemas"]) > 0){
+                $result["message"] = (isset($result["message"]) ? $result["message"] : "").$flatBuffersResult["message"];
+                $result["flatbufferFiles"] = $flatBuffersResult["files"];
             }
         }else{
             $result["errorMsg"] .= "User not logged!\n";
@@ -1211,7 +1228,20 @@ class ControllerDefault extends ControllerParent{
             $projectOutputDir = $this->modelDirectory->createCurrentUserProjectTempDir($currentUser, $currentProject);
             $outputFileName = $this->getVariableFromPost("outputFileName", "main.py");
 
+            #   FlatBuffers schemas used by GraphLang.FlatBuffers nodes, flatc generates <schema>_generated.py next to main.py
+            $flatBuffersResult = $this->generateFlatBuffersFromPost($projectOutputDir);
+            if ($flatBuffersResult["status"] != 1){
+                $result["errorMsg"] .= $flatBuffersResult["errorMsg"];
+                $result["compileCommandOutput"] = json_encode(array("status" => 1, "message" => "", "errorMsg" => $flatBuffersResult["errorMsg"]));
+                if ($printResultUsingEcho == true) echo(json_encode($result));
+                return $result;
+            }
+
             $result = $this->modelProject->createProjectPython($codeStr, $projectOutputDir, $outputFileName);
+            if (count($flatBuffersResult["schemas"]) > 0){
+                $result["message"] .= $flatBuffersResult["message"];
+                $result["flatbufferFiles"] = $flatBuffersResult["files"];
+            }
         }else{
             $result["errorMsg"] .= "User not logged!\n";
         }
@@ -1220,6 +1250,41 @@ class ControllerDefault extends ControllerParent{
             echo(json_encode($result));
         }
 
+        return $result;
+    }
+
+    /**
+     * @description Generate FlatBuffers code from POST param flatbufferSchemas (hex JSON [{name, fbs}]) into project folder.
+     * @return array ModelFlatBuffers::generate() result, status 1 also when there are no schemas
+     */
+    private function generateFlatBuffersFromPost($projectOutputDir){
+        $schemas = $this->modelFlatBuffers->decodeSchemas($this->getVariableFromPost("flatbufferSchemas", ""));
+        return $this->modelFlatBuffers->generate($schemas, $projectOutputDir);
+    }
+
+    /**
+     * @description q=flatbufferCompileSchema, used from FlatBuffers node context menu: writes schemas (POST flatbufferSchemas)
+     * into current project folder and runs flatc (C++ and Python), returns generated files and .fbs content,
+     * so GUI application can use same schema.
+     */
+    function doFlatbufferCompileSchema(){
+        $result = array("status" => 0, "errorMsg" => "", "message" => "");
+
+        $loginInfo = $this->getLoginInfo();
+        if ($loginInfo["isLogged"] == 1) {
+            $currentUser = $this->modelLogin->getCurrentUserId();
+            $currentProject = $this->modelLogin->getCurrentUserProjectId();
+            $projectOutputDir = $this->modelDirectory->createCurrentUserProjectTempDir($currentUser, $currentProject);
+
+            $flatBuffersResult = $this->generateFlatBuffersFromPost($projectOutputDir);
+            $result = array_merge($result, $flatBuffersResult);
+            $result["outputDir"] = $projectOutputDir ? realpath($projectOutputDir) : "";
+        }else{
+            $result["errorMsg"] .= "User not logged!
+";
+        }
+
+        echo(json_encode($result));
         return $result;
     }
 

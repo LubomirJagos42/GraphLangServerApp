@@ -283,6 +283,13 @@
                 <li><a href="?q=logout">Logout</a><br /></li>
             </ul>
 
+            <span>Documentation:</span>
+            <ul>
+                <li><a href="GraphLang/0v1/Documentation/arduino_wiki/index.html">Arduino library wiki (nodes, examples, wiring)</a><br /></li>
+                <li><a href="GraphLang/0v1/Documentation/complete_graphlang_capabilities/index.html">GraphLang capabilities</a><br /></li>
+                <li><a href="GraphLang/0v1/Documentation/jsdoc/index.html">JSDoc API documentation</a><br /></li>
+            </ul>
+
             <span>Need to be implemented:</span>
             <ul>
                 <li><a href="GraphLang/0v1/Documentation/WebDocumentation.html">Documentation</a><br /></li>

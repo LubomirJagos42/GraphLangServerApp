@@ -424,6 +424,7 @@ class ModelProject
             $compileFileContent = "";
             $compileFileContent .= "mkdir -p build #create build directory, do nothing if exists\n";
             $compileFileContent .= "g++ main.cpp -g -o build/main.exe \\\n";
+            if (is_dir($compileOutputDir.DIRECTORY_SEPARATOR."flatbuffers_include")) $compileFileContent .= "    -I. -Iflatbuffers_include \\\n";    #GraphLang.FlatBuffers nodes
             $wasExternalLibUsed = false;
             foreach ($librariesList as $libraryName){
                 $mediaObj = $this->modelMediaStorage->getProjectLibrary($userId, $projectId, $libraryName);
@@ -486,6 +487,15 @@ class ModelProject
 
             $CMakeListsStr .= "# Add executable from your main.cpp\n";
             $CMakeListsStr .= "add_executable(main main.cpp)\n";
+            $CMakeListsStr .= "\n";
+            $CMakeListsStr .= "# FlatBuffers headers and flatc generated <schema>_generated.h (GraphLang.FlatBuffers nodes)\n";
+            $CMakeListsStr .= "target_include_directories(main PRIVATE \"\${CMAKE_CURRENT_SOURCE_DIR}\")\n";
+            $CMakeListsStr .= "if (EXISTS \"\${CMAKE_CURRENT_SOURCE_DIR}/flatbuffers_include\")\n";
+            $CMakeListsStr .= "    target_include_directories(main PRIVATE \"\${CMAKE_CURRENT_SOURCE_DIR}/flatbuffers_include\")\n";
+            $CMakeListsStr .= "endif()\n";
+            $CMakeListsStr .= "\n";
+            $CMakeListsStr .= "# dlopen()/dlsym() used by GraphLang InvokeNode (libdl on older glibc, empty on Windows)\n";
+            $CMakeListsStr .= "target_link_libraries(main PRIVATE \${CMAKE_DL_LIBS})\n";
             $CMakeListsStr .= "\n";
 
             #
@@ -781,6 +791,7 @@ class ModelProject
             $CMakeListsStr .= 'else()'."\n";
             $CMakeListsStr .= "\t".'# Native build'."\n";
             $CMakeListsStr .= "\t".'target_link_libraries(main pthread)'."\n";
+            $CMakeListsStr .= "\t".'target_link_libraries(main ${CMAKE_DL_LIBS})  # dlopen() for GraphLang InvokeNode'."\n";
             $CMakeListsStr .= "\t".'find_package(OpenGL REQUIRED)'."\n";
             $CMakeListsStr .= "\t".'target_link_libraries(main OpenGL::GL)'."\n";
             $CMakeListsStr .= 'endif()'."\n";

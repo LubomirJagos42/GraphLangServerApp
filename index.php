@@ -88,6 +88,9 @@ include_once("application/ControllerOsCommands.php");
 	}else if($q == "compileProject"){
 		$GENERATE_SCRIPT_EXECUTION_TIME = false;
 		$controller->doCompileProject();
+	}else if($q == "flatbufferCompileSchema"){
+		$GENERATE_SCRIPT_EXECUTION_TIME = false;
+		$controller->doFlatbufferCompileSchema();
 	}else if($q == "compileProjectPython"){
 		$GENERATE_SCRIPT_EXECUTION_TIME = false;
 		$controller->doCompileProjectPython();
